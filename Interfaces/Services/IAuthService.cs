@@ -6,6 +6,11 @@ namespace Claritycodex.Interfaces.Services
     {
         Task<AuthResponseDto> RegistrationAsync(RegisterDto dto);
         Task<AuthResponseDto> LoginAsync(LoginDto dto);
+        Task<AuthResponseDto> ForgotPasswordAsync(ForgotPasswordDto dto);
+        Task<AuthResponseDto> ResetPasswordAsync(ResetPasswordDto dto);
+        Task<AuthResponseDto> RequestChangePasswordOtpAsync(int userId, ChangePasswordRequestDto dto);
+
+        Task<AuthResponseDto> ConfirmChangePasswordAsync(int userId, ChangePasswordDto dto);
 
     }
 }

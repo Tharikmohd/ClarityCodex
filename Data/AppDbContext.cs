@@ -28,6 +28,7 @@ public class AppDbContext : DbContext
     public DbSet<Staff> staff { get; set; }
     public DbSet<ClassBatch> classbatch { get; set; }
     public DbSet<StudentBatch> studentbatch { get; set; }
+    public DbSet<PasswordOtp> passwordOtps { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -42,10 +43,15 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<ClassBatch>().HasOne(cb => cb.Staff).WithMany().HasForeignKey(cb => cb.StaffId)
                                         .OnDelete(DeleteBehavior.Restrict);
-        modelBuilder.Entity<StudentBatch>().HasOne(sb => sb.Student).WithMany().HasForeignKey(sb => sb.StudentId)
-                            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<StudentBatch>().HasOne(sb => sb.Student).WithMany(s => s.StudentBatches)
+                                .HasForeignKey(sb => sb.StudentId).OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<StudentBatch>().HasOne(sb => sb.ClassBatch).WithMany().HasForeignKey(sb => sb.BatchId)
                             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PasswordOtp>().HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId)
+                            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PasswordOtp>().HasIndex(p => new { p.UserId, p.Purpose });
     }
 }

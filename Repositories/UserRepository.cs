@@ -31,6 +31,15 @@ namespace Claritycodex.Repositories
             await dbcontext.SaveChangesAsync();
         }
 
+        public async Task UpdateAsync(User user)
+        {
+            dbcontext.user.Update(user);
+            await dbcontext.SaveChangesAsync();
+        }
 
+        public async Task<User?> GetByIdAsync(int userId)
+        {
+            return await dbcontext.user.FirstOrDefaultAsync(u => u.Id == userId);
+        }
     }
 }

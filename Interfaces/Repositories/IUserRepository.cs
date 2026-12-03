@@ -8,5 +8,7 @@ namespace Claritycodex.Interfaces.Repositories
         Task<bool> emailexistsAsync(string email);
         Task<User?> GetbyEmailAsync(string email);
         Task AddAsync(User user);
+        Task UpdateAsync(User user);
+        Task<User?> GetByIdAsync(int userId);
     }
 }

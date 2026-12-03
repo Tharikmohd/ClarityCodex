@@ -16,6 +16,7 @@ public class User
 
     public DateTime CreatedAt { get; set; }
     public bool IsActive { get; set; } = true;
+    public int TokenVersion { get; set; } = 1;
 
     // One-to-One navigation
     public Parent? Parent { get; set; }

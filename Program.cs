@@ -86,6 +86,9 @@ builder.Services.AddAuthentication("Bearer").AddJwtBearer(opt =>
 builder.Services.AddControllers();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IPasswordOtpRepository, PasswordOtpRepository>();
+builder.Services.AddScoped<IPasswordOtpService, PasswordOtpService>();
+builder.Services.AddScoped<IPasswordHasher<PasswordOtp>, PasswordHasher<PasswordOtp>>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -126,6 +129,8 @@ builder.Services.AddScoped<IClassBatchService, ClassBatchService>();
 builder.Services.AddScoped<IClassBatchRepository, ClassBatchRepository>();
 builder.Services.AddScoped<IStudentBatchRepository, StudentBatchRepository>();
 builder.Services.AddScoped<IStudentBatchService, StudentBatchService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 
 

@@ -1,8 +1,10 @@
 using Claritycodex.DTOs.Auth;
 using Claritycodex.Interfaces.Services;
 using Claritycodex.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Claritycodex.Controllers
 {
@@ -45,6 +47,53 @@ namespace Claritycodex.Controllers
         public async Task<IActionResult> Dashboard()
         {
             var result = await dservice.Summary();
+
+            return Ok(result);
+        }
+
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
+        {
+            var result = await authservice.ForgotPasswordAsync(dto);
+
+            return Ok(result);
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
+        {
+            var result = await authservice.ResetPasswordAsync(dto);
+
+            if (!result.success)
+                return BadRequest(result);
+
+            return Ok(result);
+        }
+        [Authorize]
+        [HttpPost("change-password/request-otp")]
+        public async Task<IActionResult> RequestChangePasswordOtp(ChangePasswordRequestDto dto)
+        {
+            var userId = int.Parse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var result = await authservice.RequestChangePasswordOtpAsync(userId, dto);
+
+            if (!result.success)
+                return BadRequest(result);
+
+            return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPost("change-password/verify-otp")]
+        public async Task<IActionResult> ConfirmChangePassword(ChangePasswordDto dto)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var result = await authservice.ConfirmChangePasswordAsync(userId, dto);
+
+            if (!result.success)
+                return BadRequest(result);
 
             return Ok(result);
         }
