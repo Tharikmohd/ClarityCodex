@@ -37,4 +37,5 @@ public class Student
 
     // Navigation to ParentStudent
     public ICollection<ParentStudent> ParentStudents { get; set; } = new List<ParentStudent>();
+    public ICollection<StudentBatch> StudentBatches { get; set; } = new List<StudentBatch>();
 }   

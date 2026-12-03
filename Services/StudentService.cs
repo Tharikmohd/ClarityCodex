@@ -1,3 +1,4 @@
+
 using Claritycodex.DTOs.ParentStudent;
 using Claritycodex.DTOs.Student;
 using Claritycodex.Interfaces.Repositories;
@@ -48,16 +49,27 @@ namespace Claritycodex.Services
             };
         }
 
-        public async Task<StudentResponseDto> DeleteStudentAsync(string studentcode)
+        // DELETE STUDENT
+        public async Task<StudentResponseDto> DeleteStudentAsync(
+            string studentcode, int userId, bool isAdmin)
         {
-            var delete = await stdrepo.DeleteStudent(studentcode);
+            bool delete;
+
+            if (isAdmin)
+            {
+                delete = await stdrepo.DeleteStudent(studentcode);
+            }
+            else
+            {
+                delete = await stdrepo.DeleteStudentForStaffAsync(studentcode, userId);
+            }
 
             if (!delete)
             {
                 return new StudentResponseDto
                 {
                     success = false,
-                    message = $"Student {studentcode} not found or cannot be deleted because parent links exist"
+                    message = $"Student {studentcode} not found or cannot be deleted"
                 };
             }
 
@@ -68,9 +80,12 @@ namespace Claritycodex.Services
             };
         }
 
-        public async Task<StudentResponseDto> GetStudentAsync()
+        // GET ALL STUDENTS
+        public async Task<StudentResponseDto> GetStudentAsync(int userId, bool isAdmin)
         {
-            var students = await stdrepo.GetAllStudentsAsync();
+            var students = isAdmin
+                ? await stdrepo.GetAllStudentsAsync()
+                : await stdrepo.GetStudentsByStaffUserIdAsync(userId);
 
             if (students == null || students.Count == 0)
             {
@@ -85,7 +100,6 @@ namespace Claritycodex.Services
             {
                 success = true,
                 message = "Students data successfully retrieved",
-
                 students = students.Select(s => new StudentDto
                 {
                     Id = s.Id,
@@ -97,15 +111,18 @@ namespace Claritycodex.Services
                     SchoolName = s.SchoolName,
                     Board = s.Board,
                     AdmissionDate = s.Admissiondate,
-                    IsActive = s.IsActive,
-                    
+                    IsActive = s.IsActive
                 }).ToList()
             };
         }
 
-        public async Task<StudentResponseDto> GetStudentByCodeAsync(string studentcode)
+        // GET STUDENT BY CODE
+        public async Task<StudentResponseDto> GetStudentByCodeAsync(
+            string studentcode, int userId, bool isAdmin)
         {
-            var student = await stdrepo.GetByStudentcodeAsync(studentcode);
+            var student = isAdmin
+                ? await stdrepo.GetByStudentcodeAsync(studentcode)
+                : await stdrepo.GetStudentByCodeForStaffAsync(studentcode, userId);
 
             if (student == null)
             {
@@ -120,7 +137,6 @@ namespace Claritycodex.Services
             {
                 success = true,
                 message = "Student data successfully retrieved",
-
                 student = new StudentDto
                 {
                     Id = student.Id,
@@ -144,11 +160,15 @@ namespace Claritycodex.Services
             };
         }
 
-        public async Task<StudentResponseDto> UpdateStudentStatusAsync(string studentcode, StudentStatusDto dto)
+        // UPDATE STUDENT STATUS
+        public async Task<StudentResponseDto> UpdateStudentStatusAsync(
+            string studentcode, StudentStatusDto dto, int userId, bool isAdmin)
         {
-            var student = await stdrepo.GetStudentWithUserAsync(studentcode);
+            var student = isAdmin
+                ? await stdrepo.GetStudentWithUserAsync(studentcode)
+                : await stdrepo.GetStudentWithUserForStaffAsync(studentcode, userId);
 
-            if(student == null)
+            if (student == null)
             {
                 return new StudentResponseDto
                 {
@@ -156,9 +176,10 @@ namespace Claritycodex.Services
                     message = $"Student {studentcode} not found"
                 };
             }
-            student.IsActive = dto.IsActive;
-            await stdrepo.UpdateAsync(student);
 
+            student.IsActive = dto.IsActive;
+
+            await stdrepo.UpdateAsync(student);
 
             return new StudentResponseDto
             {
@@ -168,7 +189,6 @@ namespace Claritycodex.Services
                     : "Student deactivated successfully",
                 student_code = student.StudentCode,
                 name = student.Name
-
             };
         }
     }

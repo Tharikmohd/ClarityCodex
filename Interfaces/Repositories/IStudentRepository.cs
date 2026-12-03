@@ -17,5 +17,15 @@ namespace Claritycodex.Interfaces.Repositories
         Task<List<Student>> GetAllStudentsAsync();
         Task<Student?> GetStudentWithUserAsync(string studentcode);
 
+
+        Task<List<Student>> GetStudentsByStaffUserIdAsync(int userId);
+
+        Task<Student?> GetStudentByCodeForStaffAsync(string studentcode, int userId);
+
+        Task<bool> DeleteStudentForStaffAsync(string studentcode, int userId);
+
+        Task<Student?> GetStudentWithUserForStaffAsync(string studentcode, int userId);
+
+
     }
 }

@@ -72,5 +72,65 @@ namespace Claritycodex.Repositories
             appdb.student.Update(student);
             await appdb.SaveChangesAsync();
         }
+
+
+        public async Task<List<Student>> GetStudentsByStaffUserIdAsync(int userId)
+        {
+            return await appdb.student
+                .Where(s => s.StudentBatches.Any(sb =>
+                    sb.IsActive &&
+                    sb.ClassBatch.IsActive &&
+                    sb.ClassBatch.Staff != null &&
+                    sb.ClassBatch.Staff.UserId == userId))
+                .ToListAsync();
+        }
+
+        public async Task<Student?> GetStudentByCodeForStaffAsync(string studentcode, int userId)
+        {
+            return await appdb.student
+                .Include(s => s.ParentStudents)
+                    .ThenInclude(ps => ps.Parent)
+                .FirstOrDefaultAsync(s =>
+                    s.StudentCode == studentcode &&
+                    s.StudentBatches.Any(sb =>
+                        sb.IsActive &&
+                        sb.ClassBatch.IsActive &&
+                        sb.ClassBatch.Staff != null &&
+                        sb.ClassBatch.Staff.UserId == userId));
+        }
+
+        public async Task<bool> DeleteStudentForStaffAsync(string studentcode, int userId)
+        {
+            var student = await appdb.student
+                .Include(s => s.ParentStudents)
+                .FirstOrDefaultAsync(s =>
+                    s.StudentCode == studentcode &&
+                    s.StudentBatches.Any(sb =>
+                        sb.IsActive &&
+                        sb.ClassBatch.IsActive &&
+                        sb.ClassBatch.Staff != null &&
+                        sb.ClassBatch.Staff.UserId == userId));
+
+            if (student == null || student.ParentStudents.Any())
+                return false;
+
+            appdb.student.Remove(student);
+            await appdb.SaveChangesAsync();
+
+            return true;
+        }
+
+        public async Task<Student?> GetStudentWithUserForStaffAsync(string studentcode, int userId)
+        {
+            return await appdb.student
+                .FirstOrDefaultAsync(s =>
+                    s.StudentCode == studentcode &&
+                    s.StudentBatches.Any(sb =>
+                        sb.IsActive &&
+                        sb.ClassBatch.IsActive &&
+                        sb.ClassBatch.Staff != null &&
+                        sb.ClassBatch.Staff.UserId == userId));
+        }
+
     }
 }
