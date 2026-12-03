@@ -1,0 +1,6 @@
+@Claritycodex_HostAddress = http://localhost:5108
+
+GET {{Claritycodex_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

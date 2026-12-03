@@ -1,0 +1,51 @@
+﻿using Claritycodex.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Claritycodex.Data;
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options): base(options)
+    {
+    }
+
+    public DbSet<User> user { get; set; }
+
+    public DbSet<Student> student { get; set; }
+
+    public DbSet<Parent> parent { get; set; }
+
+    public DbSet<ParentStudent> parentstudent { get; set; }
+
+    public DbSet<Attendance> attendance { get; set; }
+    public DbSet<LeaveRequest> leaveRequests { get; set; }
+    public DbSet<Test> test { get; set; }
+    public DbSet<TestResults> testresults { get; set; }
+    public DbSet<Feedback> feedback { get; set; }
+    public DbSet<Fee> fee { get; set; }
+    public DbSet<FeePayment> feepayment { get; set; }
+    public DbSet<Expense> expense { get; set; }
+    public DbSet<Staff> staff { get; set; }
+    public DbSet<ClassBatch> classbatch { get; set; }
+    public DbSet<StudentBatch> studentbatch { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Composite Primary Key
+        modelBuilder.Entity<ParentStudent>() .HasKey(ps => new { ps.ParentId, ps.StudentId });
+
+        modelBuilder.Entity<TestResults>().HasIndex(tr => new { tr.StudentId, tr.TestId }).IsUnique();
+        modelBuilder.Entity<Staff>().HasOne(s => s.User).WithOne(u => u.Staff).HasForeignKey<Staff>(s => s.UserId)
+                                            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ClassBatch>().HasOne(cb => cb.Staff).WithMany().HasForeignKey(cb => cb.StaffId)
+                                        .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<StudentBatch>().HasOne(sb => sb.Student).WithMany().HasForeignKey(sb => sb.StudentId)
+                            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<StudentBatch>().HasOne(sb => sb.ClassBatch).WithMany().HasForeignKey(sb => sb.BatchId)
+                            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

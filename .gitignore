@@ -1,0 +1,17 @@
+﻿# Visual Studio
+.vs/
+[Bb]in/
+[Oo]bj/
+
+# User-specific files
+*.user
+*.suo
+
+# Environment variables
+.env
+
+# Backup files
+*.backup
+
+# Logs
+*.log

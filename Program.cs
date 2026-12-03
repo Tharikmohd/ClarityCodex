@@ -1,0 +1,153 @@
+using Claritycodex.Data;
+using Claritycodex.Interfaces.Repositories;
+using Claritycodex.Interfaces.Services;
+using Claritycodex.Middleware;
+using Claritycodex.Models;
+using Claritycodex.Repositories;
+using Claritycodex.Services;
+using DotNetEnv;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using System.Text;
+
+Env.Load();
+
+
+var builder = WebApplication.CreateBuilder(args);
+
+//Cors
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ReactPolicy", policy =>
+    {
+        policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
+    });
+});
+//DB Connection
+var connectionstring = Environment.GetEnvironmentVariable("DB_Project");
+
+if (string.IsNullOrWhiteSpace(connectionstring))
+{
+    throw new Exception("Database connection string is missing");
+}
+
+//MYSql Configuration
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    options.UseMySql(connectionstring, ServerVersion.AutoDetect(connectionstring));
+});
+
+//Swagger 
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Enter your JWT token"
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = new List<string>()
+    });
+});
+
+
+//JWT Configuration
+var jwtkey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtkey))
+{
+    throw new InvalidOperationException("JWT Key is missing from environment variable");
+}
+
+builder.Services.AddAuthentication("Bearer").AddJwtBearer(opt =>
+{
+    opt.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+
+        IssuerSigningKey = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(jwtkey)),
+        ClockSkew = TimeSpan.Zero
+    };
+});
+
+builder.Services.AddControllers();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IJwtService, JwtService>();
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IParentRepository, ParentRepository>();
+builder.Services.AddScoped<IParentService, ParentService>();
+builder.Services.AddScoped<IStudentRepository, StudentRepository>();
+builder.Services.AddScoped<IStudentService, StudentService>();
+builder.Services.AddScoped<IParentStudentRepository, ParentStudentRepository>();
+builder.Services.AddScoped<IParentStudentService, ParentStudentService>();
+builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
+builder.Services.AddScoped<ILeaveRequestService, LeaveRequestService>();
+builder.Services.AddScoped<ITestRepository, TestRepository>();
+builder.Services.AddScoped<ITestService, TestService>();
+builder.Services.AddScoped<ITestResultRepository, TestResultRepository>();
+builder.Services.AddScoped<ITestResultService, TestResultService>();
+builder.Services.AddScoped<IStudentPerformanceRepository, StudentPerformanceRepository>();
+builder.Services.AddScoped<IStudentPerformanceService, StudentPerformanceService>();
+builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
+builder.Services.AddScoped<IFeedbackService, FeedbackService>();
+builder.Services.AddScoped<IFeeRepository, FeeRepository>();
+builder.Services.AddScoped<IFeeService, FeeService>();
+builder.Services.AddScoped<IFeePaymentRepository, FeePaymentRepository>();
+builder.Services.AddScoped<IFeePaymentService, FeePaymentService>();
+builder.Services.AddScoped<IFeeDashboardRepository, FeeDashboardRepository>();
+builder.Services.AddScoped<IFeeDashboardService, FeeDashboardService>();
+builder.Services.AddScoped<IOverdueFeeRepository, OverdueFeeRepository>();
+builder.Services.AddScoped<IOverdueFeeService, OverdueFeeService>();
+builder.Services.AddScoped<IFeeReportRepository, FeeReportRepository>();
+builder.Services.AddScoped<IFeeReportService, FeeReportService>();
+builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
+builder.Services.AddScoped<IExpenseService, ExpenseService>();
+builder.Services.AddScoped<IStaffRepository, StaffRepository>();
+builder.Services.AddScoped<IStaffService, StaffService>();
+builder.Services.AddScoped<IClassBatchService, ClassBatchService>();
+builder.Services.AddScoped<IClassBatchRepository, ClassBatchRepository>();
+builder.Services.AddScoped<IStudentBatchRepository, StudentBatchRepository>();
+builder.Services.AddScoped<IStudentBatchService, StudentBatchService>();
+
+
+
+var app = builder.Build();
+
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+// Configure the HTTP request pipeline.
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseHttpsRedirection();
+app.UseRouting();
+
+app.UseCors("ReactPolicy");
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();

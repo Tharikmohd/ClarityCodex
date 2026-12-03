@@ -1,0 +1,16 @@
+﻿using Claritycodex.Models;
+
+namespace Claritycodex.Interfaces.Repositories
+{
+    public interface ITestRepository
+    {
+        Task AddAsync(Test test);
+        Task<List<Test>> GetAllTestAsync();
+        Task<Test?> GetTestbyIdAsync(int id);
+        Task UpdateTestAsync(Test test);
+        Task DeleteTestAsync(Test test);
+        Task<Test?> GetTestByCodeAsync(string testcode);
+
+
+    }
+}

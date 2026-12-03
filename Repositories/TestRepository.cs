@@ -1,0 +1,48 @@
+﻿using Claritycodex.Data;
+using Claritycodex.Interfaces.Repositories;
+using Claritycodex.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Claritycodex.Repositories
+{
+    public class TestRepository : ITestRepository
+    {
+        private readonly AppDbContext appdb;
+        public TestRepository(AppDbContext dbContext)
+        {
+            appdb = dbContext;
+        }
+        public async Task AddAsync(Test test)
+        {
+            await appdb.test.AddAsync(test);
+            await appdb.SaveChangesAsync();
+        }
+
+        public async Task DeleteTestAsync(Test test)
+        {
+            appdb.test.Remove(test);
+            await appdb.SaveChangesAsync();
+        }
+
+        public async Task<List<Test>> GetAllTestAsync()
+        {
+            return await appdb.test.ToListAsync();
+        }
+
+        public async Task<Test?> GetTestByCodeAsync(string testcode)
+        {
+            return await appdb.test.FirstOrDefaultAsync(t => t.TestCode == testcode);
+        }
+
+        public async Task<Test?> GetTestbyIdAsync(int id)
+        {
+            return await appdb.test.FirstOrDefaultAsync(t => t.Id == id);
+        }
+
+        public async Task UpdateTestAsync(Test test)
+        {
+            appdb.test.Update(test);
+            await appdb.SaveChangesAsync();
+        }
+    }
+}
