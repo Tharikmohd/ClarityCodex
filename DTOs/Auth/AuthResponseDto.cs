@@ -6,6 +6,9 @@ namespace Claritycodex.DTOs.Auth
     {
         public bool success { get; set; }
         public string message { get; set; } = string.Empty;
+        
+        [JsonIgnore]
+        public int? statusCode { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? user_id { get; set; }

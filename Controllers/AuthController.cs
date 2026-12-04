@@ -1,9 +1,8 @@
 using Claritycodex.DTOs.Auth;
 using Claritycodex.Interfaces.Services;
-using Claritycodex.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 
 namespace Claritycodex.Controllers
@@ -12,6 +11,7 @@ namespace Claritycodex.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
+
         private readonly IAuthService authservice;
         private readonly IDashboardService dservice;
 
@@ -27,18 +27,24 @@ namespace Claritycodex.Controllers
         {
             var result = await authservice.RegistrationAsync(dto);
             if (!result.success)
-                return Conflict(result);
+                return Unauthorized(result);
 
             return Ok(result);
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting("LoginPolicy")]
         public async Task<IActionResult> Login(LoginDto dto)
         {
             var result = await authservice.LoginAsync(dto);
 
             if (!result.success)
-                return Unauthorized(result);
+            {
+                return StatusCode(
+                    result.statusCode ?? StatusCodes.Status401Unauthorized,
+                    result
+                );
+            }
 
             return Ok(result);
         }
@@ -52,9 +58,11 @@ namespace Claritycodex.Controllers
         }
 
         [HttpPost("forgot-password")]
+        [EnableRateLimiting("OtpPolicy")]
         public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
         {
             var result = await authservice.ForgotPasswordAsync(dto);
+
 
             return Ok(result);
         }
@@ -71,15 +79,18 @@ namespace Claritycodex.Controllers
         }
         [Authorize]
         [HttpPost("change-password/request-otp")]
+        [EnableRateLimiting("OtpPolicy")]
         public async Task<IActionResult> RequestChangePasswordOtp(ChangePasswordRequestDto dto)
         {
-            var userId = int.Parse(
-                User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
             var result = await authservice.RequestChangePasswordOtpAsync(userId, dto);
-
             if (!result.success)
-                return BadRequest(result);
+            {
+                return StatusCode(
+                    result.statusCode ?? StatusCodes.Status400BadRequest,
+                    result);
+            }
 
             return Ok(result);
         }

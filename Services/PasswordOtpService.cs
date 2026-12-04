@@ -27,6 +27,16 @@ namespace Claritycodex.Services
                 purpose != "ChangePassword")
             {
                 throw new ArgumentException("Invalid OTP purpose");
+            }            
+
+            // Check resend cooldown
+            var latestOtp = await otpRepo.GetLatestOtpAsync(userId, purpose);
+
+            if (latestOtp != null &&
+                DateTime.UtcNow < latestOtp.CreatedAt.AddSeconds(60))
+            {
+                throw new InvalidOperationException(
+                    "Please wait 60 seconds before requesting another OTP.");
             }
 
             // Generate a secure 6-digit OTP

@@ -14,7 +14,7 @@ namespace Claritycodex.Services
         {
             config = conf;
         }
-        public string GenerateToken(int userid, string email, string fullname, string role)
+        public string GenerateToken(int userid, string email, string fullname, string role, int tokenVersion)
         {
             var key = config["Jwt:Key"];
             var issuer = config["Jwt:Issuer"];
@@ -37,7 +37,9 @@ namespace Claritycodex.Services
                 new Claim(ClaimTypes.NameIdentifier, userid.ToString()),
                 new Claim(ClaimTypes.Name, fullname),
                 new Claim(ClaimTypes.Email, email),
-                new Claim(ClaimTypes.Role, role)
+                new Claim(ClaimTypes.Role, role),
+                new Claim("TokenVersion", tokenVersion.ToString())
+
             };
 
             var token = new JwtSecurityToken(

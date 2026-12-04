@@ -14,15 +14,17 @@ namespace Claritycodex.Services
         private readonly IJwtService jwt;
         private readonly IPasswordOtpService otpService;
         private readonly IEmailService emailService;
+        private readonly ILogger<AuthService> logger;
 
         public AuthService(IUserRepository urepo, IPasswordHasher<User> pwdhasher, IJwtService jwtService,
-                                               IPasswordOtpService pwdotpservice, IEmailService eService)
+                      IPasswordOtpService pwdotpservice, IEmailService eService, ILogger<AuthService> logger)
         {
             userRepo = urepo;
             hasher = pwdhasher;
             jwt = jwtService;
             otpService = pwdotpservice;
             emailService = eService;
+            this.logger = logger;
         }
 
         public async Task<AuthResponseDto> ForgotPasswordAsync(ForgotPasswordDto dto)
@@ -32,7 +34,16 @@ namespace Claritycodex.Services
             // Do not reveal whether an email is registered
             if (user != null && user.IsActive)
             {
-                await otpService.SendOtpAsync(user.Id,user.Email,"ForgotPassword");
+                try
+                {
+                    await otpService.SendOtpAsync(user.Id, user.Email, "ForgotPassword");
+                }
+                catch (InvalidOperationException ex)
+                {
+                    logger.LogInformation(
+                        "Forgot password OTP request was blocked: {Message}",
+                        ex.Message);
+                }
             }
 
             return new AuthResponseDto
@@ -40,12 +51,29 @@ namespace Claritycodex.Services
                 success = true,
                 message = "If the email is registered, an OTP will be sent."
             };
-
         }
 
         public async Task<AuthResponseDto> LoginAsync(LoginDto dto)
         {
             var user = await userRepo.GetbyEmailAsync(dto.email);
+            if (user != null && user.LockoutEnd.HasValue)
+            {
+                if (user.LockoutEnd.Value > DateTime.UtcNow)
+                {
+                    return new AuthResponseDto
+                    {
+                        success = false,
+                        message = "Account temporarily locked. Please try again later.",
+                        statusCode = 429
+                    };
+                }
+
+                // Lockout period expired
+                user.FailedLoginAttempts = 0;
+                user.LockoutEnd = null;
+
+                await userRepo.UpdateAsync(user);
+            }
             if (user == null)
                 return new AuthResponseDto
                 {
@@ -66,6 +94,15 @@ namespace Claritycodex.Services
 
             if (pwd == PasswordVerificationResult.Failed)
             {
+                user.FailedLoginAttempts++;
+
+                if (user.FailedLoginAttempts >= 5)
+                {
+                    user.LockoutEnd = DateTime.UtcNow.AddMinutes(15);
+                }
+
+                await userRepo.UpdateAsync(user);
+
                 return new AuthResponseDto
                 {
                     success = false,
@@ -73,11 +110,17 @@ namespace Claritycodex.Services
                 };
             }
 
+            user.FailedLoginAttempts = 0;
+            user.LockoutEnd = null;
+
+            await userRepo.UpdateAsync(user);
+
             var token = jwt.GenerateToken(
                 user.Id,
                 user.Email,
                 user.Fullname,
-                user.role
+                user.role,
+                user.TokenVersion
                 );
 
             return new AuthResponseDto
@@ -172,6 +215,11 @@ namespace Claritycodex.Services
             // Hash the new password
             user.Password = hasher.HashPassword(user, dto.NewPassword);
 
+            user.FailedLoginAttempts = 0;
+            user.LockoutEnd = null;
+
+            user.TokenVersion++;
+
             await userRepo.UpdateAsync(user);
 
             return new AuthResponseDto
@@ -202,17 +250,30 @@ namespace Claritycodex.Services
                 return new AuthResponseDto
                 {
                     success = false,
-                    message = "Current password is incorrect."
+                    message = "Current password is incorrect.",
+                    statusCode = 400
                 };
             }
 
-            await otpService.SendOtpAsync(
-                user.Id, user.Email, "ChangePassword");
+            try
+            {
+                await otpService.SendOtpAsync(user.Id,user.Email,
+                    "ChangePassword");
+            }
+            catch (InvalidOperationException ex)
+            {
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = ex.Message,
+                    statusCode = 429
+                };
+            }
 
             return new AuthResponseDto
             {
                 success = true,
-                message = "OTP sent to your registered email."
+                message = "OTP sent to your registered email.",
             };
         }
 
@@ -225,7 +286,8 @@ namespace Claritycodex.Services
                 return new AuthResponseDto
                 {
                     success = false,
-                    message = "User not found or inactive."
+                    message = "User not found or inactive.",
+                    statusCode = 404
                 };
             }
             var passwordResult = hasher.VerifyHashedPassword(user, user.Password, dto.NewPassword);
@@ -252,6 +314,10 @@ namespace Claritycodex.Services
             }
 
             user.Password = hasher.HashPassword(user, dto.NewPassword);
+            user.FailedLoginAttempts = 0;
+            user.LockoutEnd = null;
+            user.TokenVersion++;
+
 
             await userRepo.UpdateAsync(user);
 
@@ -267,8 +333,7 @@ namespace Claritycodex.Services
             }
             catch (Exception ex)
             {
-                // Log the email failure; do not undo the password change.
-                Console.WriteLine($"Password notification email failed: {ex.Message}");
+                logger.LogError(ex,"Password notification email failed for UserId: {UserId}",user.Id);
             }
 
             return new AuthResponseDto

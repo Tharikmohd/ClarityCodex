@@ -6,11 +6,15 @@ using Claritycodex.Models;
 using Claritycodex.Repositories;
 using Claritycodex.Services;
 using DotNetEnv;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 Env.Load();
 
@@ -58,6 +62,10 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
+
 //JWT Configuration
 var jwtkey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtkey))
@@ -80,6 +88,67 @@ builder.Services.AddAuthentication("Bearer").AddJwtBearer(opt =>
         IssuerSigningKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(jwtkey)),
         ClockSkew = TimeSpan.Zero
+    };
+    opt.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var userIdClaim = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            var tokenVersionClaim = context.Principal?.FindFirst("TokenVersion")?.Value;
+
+            if (!int.TryParse(userIdClaim, out int userId) || !int.TryParse(tokenVersionClaim, out int tokenVersion))
+            {
+                context.Fail("Invalid token.");
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+
+            var user = await db.user.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null || !user.IsActive || user.TokenVersion != tokenVersion)
+            {
+                context.Fail("Token is no longer valid. Please login again.");
+            }
+        }
+    };
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("OtpPolicy", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: partition => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+
+            }));
+
+    options.AddPolicy("LoginPolicy", context =>
+    RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: partition => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(10),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode =
+            StatusCodes.Status429TooManyRequests;
+
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            success = false,
+            message = "Too many requests. Please try again later."
+        }, cancellationToken);
     };
 });
 
@@ -150,6 +219,8 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseCors("ReactPolicy");
+app.UseRateLimiter();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
