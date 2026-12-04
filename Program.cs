@@ -21,7 +21,7 @@ Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
-//Cors
+#region  CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactPolicy", policy =>
@@ -29,7 +29,9 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
     });
 });
-//DB Connection
+#endregion
+
+#region DB Connection
 var connectionstring = Environment.GetEnvironmentVariable("DB_Project");
 
 if (string.IsNullOrWhiteSpace(connectionstring))
@@ -42,6 +44,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseMySql(connectionstring, ServerVersion.AutoDetect(connectionstring));
 });
+
+#endregion
 
 //Swagger 
 builder.Services.AddEndpointsApiExplorer();
@@ -155,6 +159,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddControllers();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IPasswordHistoryRepository, PasswordHistoryRepository>();
 builder.Services.AddScoped<IPasswordOtpRepository, PasswordOtpRepository>();
 builder.Services.AddScoped<IPasswordOtpService, PasswordOtpService>();
 builder.Services.AddScoped<IPasswordHasher<PasswordOtp>, PasswordHasher<PasswordOtp>>();

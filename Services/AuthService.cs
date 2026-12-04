@@ -3,6 +3,7 @@ using Claritycodex.DTOs.Auth;
 using Claritycodex.Interfaces.Repositories;
 using Claritycodex.Interfaces.Services;
 using Claritycodex.Models;
+using Claritycodex.Repositories;
 using Microsoft.AspNetCore.Identity;
 
 namespace Claritycodex.Services
@@ -15,9 +16,12 @@ namespace Claritycodex.Services
         private readonly IPasswordOtpService otpService;
         private readonly IEmailService emailService;
         private readonly ILogger<AuthService> logger;
+        private readonly IPasswordHistoryRepository passwordHistoryRepo;
+        private readonly AppDbContext dbcontext;
 
         public AuthService(IUserRepository urepo, IPasswordHasher<User> pwdhasher, IJwtService jwtService,
-                      IPasswordOtpService pwdotpservice, IEmailService eService, ILogger<AuthService> logger)
+                      IPasswordOtpService pwdotpservice, IEmailService eService, ILogger<AuthService> logger,
+                                      IPasswordHistoryRepository passwordHistoryRepository, AppDbContext contex)
         {
             userRepo = urepo;
             hasher = pwdhasher;
@@ -25,6 +29,8 @@ namespace Claritycodex.Services
             otpService = pwdotpservice;
             emailService = eService;
             this.logger = logger;
+            passwordHistoryRepo = passwordHistoryRepository;
+            dbcontext = contex;
         }
 
         public async Task<AuthResponseDto> ForgotPasswordAsync(ForgotPasswordDto dto)
@@ -212,15 +218,49 @@ namespace Claritycodex.Services
                 };
             }
 
-            // Hash the new password
-            user.Password = hasher.HashPassword(user, dto.NewPassword);
+            bool isReused = await IsPasswordReusedAsync(user, dto.NewPassword);
 
-            user.FailedLoginAttempts = 0;
-            user.LockoutEnd = null;
+            if (isReused)
+            {
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = "You cannot reuse your previous 3 passwords."
+                };
+            }
 
-            user.TokenVersion++;
+            await using var transaction = await dbcontext.Database.BeginTransactionAsync();
+            try
+            {
+                await SaveCurrentPasswordToHistoryAsync(user);
 
-            await userRepo.UpdateAsync(user);
+                // Hash the new password
+                user.Password = hasher.HashPassword(user, dto.NewPassword);
+
+                user.FailedLoginAttempts = 0;
+                user.LockoutEnd = null;
+
+                user.TokenVersion++;
+
+                await userRepo.UpdateAsync(user);
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+
+                logger.LogError(
+                    ex,
+                    "Password reset transaction failed for UserId: {UserId}",
+                    user.Id);
+
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = "Unable to reset password. Please try again."
+                };
+            }
+
 
             return new AuthResponseDto
             {
@@ -301,8 +341,7 @@ namespace Claritycodex.Services
                 };
             }
 
-            bool isValid = await otpService.VerifyOtpAsync(
-                user.Id, dto.Otp, "ChangePassword");
+            bool isValid = await otpService.VerifyOtpAsync(user.Id, dto.Otp, "ChangePassword");
 
             if (!isValid)
             {
@@ -313,13 +352,46 @@ namespace Claritycodex.Services
                 };
             }
 
-            user.Password = hasher.HashPassword(user, dto.NewPassword);
-            user.FailedLoginAttempts = 0;
-            user.LockoutEnd = null;
-            user.TokenVersion++;
+            bool isReused = await IsPasswordReusedAsync(user, dto.NewPassword);
 
+            if (isReused)
+            {
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = "You cannot reuse your previous 3 passwords."
+                };
+            }
 
-            await userRepo.UpdateAsync(user);
+            await using var transaction = await dbcontext.Database.BeginTransactionAsync();
+            try
+            {
+                await SaveCurrentPasswordToHistoryAsync(user);
+
+                user.Password = hasher.HashPassword(user, dto.NewPassword);
+                user.FailedLoginAttempts = 0;
+                user.LockoutEnd = null;
+                user.TokenVersion++;
+
+                await userRepo.UpdateAsync(user);
+
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+
+                logger.LogError(
+                    ex,
+                    "Change password transaction failed for UserId: {UserId}",
+                    user.Id);
+
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = "Unable to change password. Please try again."
+                };
+            }
 
             try
             {
@@ -341,6 +413,35 @@ namespace Claritycodex.Services
                 success = true,
                 message = "Password changed successfully."
             };
+        }
+
+        private async Task<bool> IsPasswordReusedAsync(User user, string newPassword)
+        {
+            var history = await passwordHistoryRepo.GetRecentPasswordsAsync(user.Id, 3);
+
+            foreach (var item in history)
+            {
+                var result = hasher.VerifyHashedPassword(user,item.PasswordHash,newPassword);
+
+                if (result != PasswordVerificationResult.Failed)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private async Task SaveCurrentPasswordToHistoryAsync(User user)
+        {
+            var history = new PasswordHistory
+            {
+                UserId = user.Id,
+                PasswordHash = user.Password,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await passwordHistoryRepo.AddAsync(history);
+
+            await passwordHistoryRepo.DeleteOldPasswordsAsync(user.Id, 3);
         }
     }
 }

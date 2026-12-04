@@ -16,6 +16,7 @@ public class User
 
     public DateTime CreatedAt { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool WhatsAppOptIn { get; set; } = false;
     public int TokenVersion { get; set; } = 1;
     public int FailedLoginAttempts { get; set; } = 0;
 

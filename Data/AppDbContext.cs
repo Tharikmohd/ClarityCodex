@@ -29,6 +29,7 @@ public class AppDbContext : DbContext
     public DbSet<ClassBatch> classbatch { get; set; }
     public DbSet<StudentBatch> studentbatch { get; set; }
     public DbSet<PasswordOtp> passwordOtps { get; set; }
+    public DbSet<PasswordHistory> passwordHistories { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,5 +54,8 @@ public class AppDbContext : DbContext
                             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<PasswordOtp>().HasIndex(p => new { p.UserId, p.Purpose });
+
+        modelBuilder.Entity<PasswordHistory>().HasOne(ph => ph.User).WithMany()
+                        .HasForeignKey(ph => ph.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

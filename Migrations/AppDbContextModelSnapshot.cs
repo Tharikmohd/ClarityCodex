@@ -348,6 +348,31 @@ namespace Claritycodex.Migrations
                     b.ToTable("parentstudent");
                 });
 
+            modelBuilder.Entity("Claritycodex.Models.PasswordHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("passwordHistories");
+                });
+
             modelBuilder.Entity("Claritycodex.Models.PasswordOtp", b =>
                 {
                     b.Property<int>("Id")
@@ -747,6 +772,17 @@ namespace Claritycodex.Migrations
                     b.Navigation("Parent");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("Claritycodex.Models.PasswordHistory", b =>
+                {
+                    b.HasOne("Claritycodex.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Claritycodex.Models.PasswordOtp", b =>
