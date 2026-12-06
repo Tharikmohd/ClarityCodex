@@ -60,10 +60,8 @@ namespace Claritycodex.Repositories
 
         public async Task<Fee?> GetFeeByIdAsync(int feeid)
         {
-            return await appdb.fee
-                .AsNoTracking()
-                .Include(f => f.Student)
-                .FirstOrDefaultAsync(fp => fp.Id == feeid);
+            return await appdb.fee.AsNoTracking().Include(f => f.Student).ThenInclude(s => s.ParentStudents)
+                                    .ThenInclude(ps => ps.Parent).FirstOrDefaultAsync(f => f.Id == feeid);
         }
 
         public async Task<decimal> GetTotalPaidByFeeIdAsync(int feeid)
@@ -132,6 +130,18 @@ namespace Claritycodex.Repositories
                 .Where(fp => !fp.IsCancelled &&
                              fp.PaymentDate.Year == year)
                 .SumAsync(fp => (decimal?)fp.PaidAmount) ?? 0;
+        }
+
+        public async Task<List<FeePayment>> GetPaymentsByStudentAndMonthAsync(int studentId,int month,int year)
+        {
+            return await appdb.feepayment.AsNoTracking().Include(fp => fp.Fee)
+                .ThenInclude(f => f.Student)
+                .Where(fp =>
+                    fp.Fee.StudentId == studentId &&
+                    fp.PaymentDate.Month == month &&
+                    fp.PaymentDate.Year == year &&
+                    !fp.IsCancelled)
+                .OrderBy(fp => fp.PaymentDate).ToListAsync();
         }
     }
 }

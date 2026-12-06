@@ -3,17 +3,23 @@ using Claritycodex.DTOs.Test;
 using Claritycodex.Interfaces.Repositories;
 using Claritycodex.Interfaces.Services;
 using Claritycodex.Models;
+using Claritycodex.Templates;
 
 namespace Claritycodex.Services
 {
     public class TestService : ITestService
     {
         private readonly ITestRepository testrepo;
+        private readonly IStudentRepository studentrepo;
+        private readonly INotificationService notificationService;
 
-        public TestService(ITestRepository tests)
+        public TestService(ITestRepository tests, IStudentRepository stdrepo, INotificationService service)
         {
             testrepo = tests;
+            studentrepo = stdrepo;
+            notificationService = service;
         }
+
 
         public async Task<AuthResponseDto> CreateTestAsync(TestCreateDto dto)
         {
@@ -33,12 +39,51 @@ namespace Claritycodex.Services
 
             await testrepo.UpdateTestAsync(tests);
 
+            var students = await studentrepo.GetStudentsByClassWithParentsAsync(tests.Class);
+
+            foreach (var student in students)
+            {
+                foreach (var parentStudent in student.ParentStudents)
+                {
+                    var parent = parentStudent.Parent;
+
+                    if (parent == null || !parent.IsActive)
+                        continue;
+
+                    string title = "Upcoming Test Reminder";
+
+                    string message =
+                        $"Upcoming test for {student.Name}: {tests.TestName} " +
+                        $"({tests.Subject}) on {tests.TestDate:dd MMMM yyyy}. " +
+                        $"Maximum marks: {tests.MaxMarks}.";
+
+                    string[] parameters =
+                        WhatsAppNotificationTemplates.UpcomingTest.GetParameters(
+                            parent.FullName,
+                            student.Name,
+                            tests.Subject,
+                            tests.TestName,
+                            tests.TestDate.ToString("dd MMMM yyyy"),
+                            tests.MaxMarks.ToString());
+
+                    await notificationService.CreateAsync(
+                        parent.UserId,
+                        title,
+                        message,
+                        "Test",
+                        WhatsAppNotificationTemplates.UpcomingTest.Name,
+                        WhatsAppNotificationTemplates.UpcomingTest.LanguageCode,
+                        parameters);
+                }
+            }
+
             return new AuthResponseDto
             {
                 success = true,
                 message = "Test Created Successfully"
             };
         }
+
 
         public async Task<AuthResponseDto> DeleteTestAsync(int id)
         {

@@ -5,6 +5,7 @@ using Claritycodex.Enums;
 using Claritycodex.Interfaces.Repositories;
 using Claritycodex.Interfaces.Services;
 using Claritycodex.Models;
+using Claritycodex.Templates;
 
 namespace Claritycodex.Services
 {
@@ -13,12 +14,14 @@ namespace Claritycodex.Services
         private readonly ITestResultRepository testresult;
         private readonly IStudentRepository studrepo;
         private readonly ITestRepository testrepo;
+        private readonly INotificationService notificationService;
 
-        public TestResultService(ITestRepository repo,ITestResultRepository testresultrepo,IStudentRepository stdrepo)
+        public TestResultService(ITestRepository repo,ITestResultRepository testresultrepo,IStudentRepository stdrepo, INotificationService notservice)
         {
             testresult = testresultrepo;
             studrepo = stdrepo;
             testrepo = repo;
+            notificationService = notservice;
         }
 
         // Add Test Result
@@ -88,6 +91,38 @@ namespace Claritycodex.Services
             };
 
             await testresult.AddAsync(testr);
+
+            foreach (var parentStudent in student.ParentStudents)
+            {
+                var parent = parentStudent.Parent;
+
+                if (parent == null || !parent.IsActive)
+                    continue;
+
+                string title = "Test Marks Published";
+
+                string message =
+                    $"Test marks published for {student.Name}: {test.TestName} " +
+                    $"({test.Subject}) - {dto.Marks} out of {test.MaxMarks}.";
+
+                string[] parameters =
+                    WhatsAppNotificationTemplates.MarksPublished.GetParameters(
+                        parent.FullName,
+                        student.Name,
+                        test.Subject,
+                        test.TestName,
+                        dto.Marks.ToString(),
+                        test.MaxMarks.ToString());
+
+                await notificationService.CreateAsync(
+                    parent.UserId,
+                    title,
+                    message,
+                    "TestResult",
+                    WhatsAppNotificationTemplates.MarksPublished.Name,
+                    WhatsAppNotificationTemplates.LanguageCode,
+                    parameters);
+            }
 
             return new AuthResponseDto
             {

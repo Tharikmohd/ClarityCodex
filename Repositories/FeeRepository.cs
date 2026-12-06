@@ -58,7 +58,8 @@ namespace Claritycodex.Repositories
 
         public async Task<Student?> GetStudentByCodeAsync(string studentcode)
         {
-            return await appdb.student.FirstOrDefaultAsync(s => s.StudentCode == studentcode);
+            return await appdb.student.Include(s => s.ParentStudents).ThenInclude(ps => ps.Parent)
+                            .FirstOrDefaultAsync(s => s.StudentCode == studentcode);
         }
 
         public async Task<bool> IsStudentLinkedToParentAsync(int userid, string studentcode)
@@ -74,6 +75,15 @@ namespace Claritycodex.Repositories
             return true;
         }
 
-        
+        public async Task<List<Fee>> GetFeesByStudentAndMonthAsync(int studentId,int month,int year)
+        {
+            return await appdb.fee
+                .Where(f => f.StudentId == studentId &&
+                            f.DueDate.Month == month &&
+                            f.DueDate.Year == year)
+                .OrderBy(f => f.DueDate).ToListAsync();
+        }
+
+
     }
 }

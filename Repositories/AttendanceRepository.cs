@@ -61,7 +61,8 @@ namespace Claritycodex.Repositories
 
         public async Task<Student?> GetStudentByCodeAsync(string studentcode)
         {
-            return await appdb.student.FirstOrDefaultAsync(s => s.StudentCode == studentcode);
+            return await appdb.student.Include(s => s.ParentStudents).ThenInclude(ps => ps.Parent)
+                        .ThenInclude(p => p.User).FirstOrDefaultAsync(s => s.StudentCode == studentcode);
         }
 
         public async Task<bool> IsAttendanceExistsAsync(int studentid, DateOnly date)
@@ -74,6 +75,15 @@ namespace Claritycodex.Repositories
              appdb.attendance.Update(attendance);
             await appdb.SaveChangesAsync();
 
+        }
+
+        public async Task<List<Attendance>> GetAttendanceByStudentAndMonthAsync(int studentId,int month,int year)
+        {
+            return await appdb.attendance
+                .Where(a => a.StudentId == studentId &&
+                            a.Date.Month == month &&
+                            a.Date.Year == year)
+                .OrderBy(a => a.Date).ToListAsync();
         }
     }
 }

@@ -19,5 +19,7 @@ namespace Claritycodex.Interfaces.Repositories
         Task<decimal> GetTotalMonthlyCollectionAsync(int year, int month);
         Task<decimal> GetTotalYearlyCollectionAsync(int year);
 
+        Task<List<FeePayment>> GetPaymentsByStudentAndMonthAsync(int studentId,int month,int year);
+
     }
 }

@@ -2,16 +2,19 @@ using Claritycodex.DTOs.FeePayment;
 using Claritycodex.Interfaces.Repositories;
 using Claritycodex.Interfaces.Services;
 using Claritycodex.Models;
+using Claritycodex.Templates;
 
 namespace Claritycodex.Services
 {
     public class FeePaymentService : IFeePaymentService
     {
         private readonly IFeePaymentRepository feepayrepo;
+        private readonly INotificationService notificationService;
 
-        public FeePaymentService(IFeePaymentRepository fprepo)
+        public FeePaymentService(IFeePaymentRepository fprepo, INotificationService notservice)
         {
             feepayrepo = fprepo;
+            notificationService = notservice;
         }
 
         public async Task<FeePaymentResponseDto> CreatePaymentAsync(FeePaymentCreateDto dto)
@@ -68,6 +71,40 @@ namespace Claritycodex.Services
             };
 
             await feepayrepo.AddAsync(payment);
+
+            var totalPaidAfterPayment = totalpaid + dto.PaidAmount;
+            var remainingBalance = fee.Amount - totalPaidAfterPayment;
+
+            foreach (var parentStudent in fee.Student.ParentStudents)
+            {
+                var parent = parentStudent.Parent;
+
+                if (parent == null || !parent.IsActive)
+                    continue;
+
+                string title = "Fee Payment Received";
+
+                string message =
+                    $"Payment of {dto.PaidAmount} received for {fee.Student.Name}. " +
+                    $"Remaining balance: {remainingBalance}.";
+
+                string[] parameters =
+                    WhatsAppNotificationTemplates.FeePaymentConfirmation.GetParameters(
+                        dto.PaidAmount.ToString(),
+                        fee.Student.Name,
+                        fee.CreatedAt.ToString("MMMM yyyy"),
+                        payment.PaymentReference,
+                        remainingBalance.ToString());
+
+                await notificationService.CreateAsync(
+                    parent.UserId,
+                    title,
+                    message,
+                    "FeePayment",
+                    WhatsAppNotificationTemplates.FeePaymentConfirmation.Name,
+                    WhatsAppNotificationTemplates.LanguageCode,
+                    parameters);
+            }
 
             return new FeePaymentResponseDto
             {

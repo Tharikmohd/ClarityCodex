@@ -41,5 +41,11 @@ namespace Claritycodex.Repositories
         {
             return await dbcontext.user.FirstOrDefaultAsync(u => u.Id == userId);
         }
+
+        public async Task<User?> GetByIdWithContactAsync(int userId)
+        {
+            return await dbcontext.user.Include(u => u.Parent).Include(u => u.Staff)
+                                    .FirstOrDefaultAsync(u => u.Id == userId);
+        }
     }
 }

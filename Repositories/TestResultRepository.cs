@@ -63,5 +63,16 @@ namespace Claritycodex.Repositories
             appdb.testresults.Update(testresults);
             await appdb.SaveChangesAsync();
         }
+
+        public async Task<List<TestResults>> GetByStudentAndMonthAsync(int studentId,int month,int year)
+        {
+            return await appdb.testresults
+                .Include(r => r.Test)
+                .Where(r => r.StudentId == studentId &&
+                            r.Test.TestDate.Month == month &&
+                            r.Test.TestDate.Year == year)
+                .OrderBy(r => r.Test.TestDate)
+                .ToListAsync();
+        }
     }
 }

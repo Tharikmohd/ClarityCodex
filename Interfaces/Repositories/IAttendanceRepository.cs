@@ -16,5 +16,6 @@ namespace Claritycodex.Interfaces.Repositories
         Task UpdateAsync(Attendance attendance);
         Task DeleteAsync(Attendance attendance);
         Task<List<Attendance>> GetAttendanceByParentUserIdAsync(int userid);
+        Task<List<Attendance>> GetAttendanceByStudentAndMonthAsync(int studentId,int month,int year);
     }
 }

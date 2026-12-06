@@ -205,7 +205,17 @@ builder.Services.AddScoped<IStudentBatchRepository, StudentBatchRepository>();
 builder.Services.AddScoped<IStudentBatchService, StudentBatchService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
-
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IWhatsAppService, WhatsAppService>();
+builder.Services.AddScoped<INotificationDeliveryRepository,NotificationDeliveryRepository>();
+builder.Services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
+builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
+builder.Services.AddScoped<ITeacherRemarkRepository, TeacherRemarkRepository>();
+builder.Services.AddScoped<ITeacherRemarkService, TeacherRemarkService>();
+builder.Services.AddScoped<IMonthlyReportRepository, MonthlyReportRepository>();
+builder.Services.AddScoped<IMonthlyReportService, MonthlyReportService>();
 
 
 var app = builder.Build();

@@ -2,15 +2,19 @@ using Claritycodex.DTOs.Attendance;
 using Claritycodex.Interfaces.Repositories;
 using Claritycodex.Interfaces.Services;
 using Claritycodex.Models;
+using Claritycodex.Enums;
+using Claritycodex.Templates;
 
 namespace Claritycodex.Services
 {
     public class AttendanceService : IAttendanceService
     { 
         private readonly IAttendanceRepository attrepo;
-        public AttendanceService(IAttendanceRepository repo)
+        private readonly INotificationService notificationService;
+        public AttendanceService(IAttendanceRepository repo, INotificationService notservice)
         {
             attrepo = repo;
+            notificationService = notservice;
         }
 
         public async Task<List<AttendanceDto>> GetAttendanceByStudentCodeAsync(string studentcode)
@@ -44,10 +48,12 @@ namespace Claritycodex.Services
             }).ToList();
         }
 
+
         public async Task<AttendanceResponseDto> MarkAttendanceAsync(AttendanceCreateDto dto)
         {
             var attd = await attrepo.GetStudentByCodeAsync(dto.StudentCode);
-            if(attd == null)
+
+            if (attd == null)
             {
                 return new AttendanceResponseDto
                 {
@@ -66,6 +72,7 @@ namespace Claritycodex.Services
                     message = "Attendance already marked for this date"
                 };
             }
+
             var attendance = new Attendance
             {
                 StudentId = attd.Id,
@@ -76,13 +83,40 @@ namespace Claritycodex.Services
             };
 
             await attrepo.AddAsync(attendance);
+
+            if (attendance.Status == AttendanceStatus.Absent)
+            {
+                foreach (var parentStudent in attd.ParentStudents)
+                {
+                    var parent = parentStudent.Parent;
+
+                    if (parent == null || !parent.IsActive)
+                        continue;
+
+                    string studentName = attd.Name;
+                    string className = attd.Class;
+                    string attendanceDate = dto.Date.ToString("dd MMMM yyyy");
+
+                    string title = "Attendance Absence Alert";
+
+                    string message = $"{studentName} was marked ABSENT for today's {className} tuition class on {attendanceDate}.";
+
+                    string[] parameters = WhatsAppNotificationTemplates.StudentAbsent.GetParameters(
+                                                                studentName,className,attendanceDate);
+
+                    await notificationService.CreateAsync(parent.UserId,title,message,
+                        "Attendance",WhatsAppNotificationTemplates.StudentAbsent.Name,
+                                    WhatsAppNotificationTemplates.LanguageCode,parameters);
+                }
+            }
+
             return new AttendanceResponseDto
             {
                 success = true,
                 message = "Attendance saved successfully"
             };
-
         }
+
 
         public async Task<List<AttendanceDto>> GetAttendanceByDateAsync(DateOnly date)
         {

@@ -2,17 +2,19 @@
 using Claritycodex.DTOs.Fee;
 using Claritycodex.Interfaces.Repositories;
 using Claritycodex.Interfaces.Services;
-using Claritycodex.Migrations;
 using Claritycodex.Models;
+using Claritycodex.Templates;
 
 namespace Claritycodex.Services
 {
     public class FeeService : IFeeService
     {
         private readonly IFeeRepository feerepo;
-        public FeeService(IFeeRepository frepo)
+        private readonly INotificationService notificationService;
+        public FeeService(IFeeRepository frepo, INotificationService notservice)
         {
             feerepo = frepo;
+            notificationService = notservice;
         }
         public async Task<AuthResponseDto> CreateAsync(FeeCreateDto dto)
         {
@@ -35,6 +37,37 @@ namespace Claritycodex.Services
             };
             
             await feerepo.AddAsync(fees);
+
+            foreach (var parentStudent in student.ParentStudents)
+            {
+                var parent = parentStudent.Parent;
+
+                if (parent == null || !parent.IsActive)
+                    continue;
+
+                string title = "Fee Due Reminder";
+
+                string message = $"Fee reminder for {student.Name}. " + $"Balance: {dto.Amount}. " +
+                                    $"Payment due: {dto.DueDate:dd MMMM yyyy}.";
+
+                string[] parameters =
+                        WhatsAppNotificationTemplates.FeeDueReminder.GetParameters(
+                            dto.Amount.ToString(),
+                            student.Name,
+                            fees.CreatedAt.ToString("MMMM yyyy"),
+                            "Payment is due",
+                            dto.DueDate.ToString("dd MMMM yyyy"));
+
+                await notificationService.CreateAsync(
+                    parent.UserId,
+                    title,
+                    message,
+                    "Fee",
+                    WhatsAppNotificationTemplates.FeeDueReminder.Name,
+                    WhatsAppNotificationTemplates.LanguageCode,
+                    parameters);
+            }
+
             return new AuthResponseDto
             {
                 success = true,

@@ -30,6 +30,11 @@ public class AppDbContext : DbContext
     public DbSet<StudentBatch> studentbatch { get; set; }
     public DbSet<PasswordOtp> passwordOtps { get; set; }
     public DbSet<PasswordHistory> passwordHistories { get; set; }
+    public DbSet<Notification> notifications { get; set; }
+    public DbSet<NotificationDelivery> notificationDeliveries { get; set; }
+    public DbSet<Announcement> announcements { get; set; }
+    public DbSet<TeacherRemark> teacherRemarks { get; set; }
+    public DbSet<MonthlyReport> monthlyReports { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,5 +62,11 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<PasswordHistory>().HasOne(ph => ph.User).WithMany()
                         .HasForeignKey(ph => ph.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Notification>().HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId)
+                                    .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<NotificationDelivery>().HasOne(nd => nd.Notification).WithMany()
+                         .HasForeignKey(nd => nd.NotificationId).OnDelete(DeleteBehavior.Cascade);
     }
 }

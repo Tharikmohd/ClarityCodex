@@ -14,7 +14,8 @@ namespace Claritycodex.Interfaces.Repositories
         Task<List<Fee>> GetFeesByParentUserIdAsync(int userid);
         Task<List<Fee>> GetFeeByStudentCodeAsync(string studentcode);
         Task<bool> IsStudentLinkedToParentAsync(int userid, string studentcode);
-        
+        Task<List<Fee>> GetFeesByStudentAndMonthAsync(int studentId,int month,int year);
+
 
 
 

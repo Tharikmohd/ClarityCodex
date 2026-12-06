@@ -13,6 +13,7 @@ namespace Claritycodex.Interfaces.Repositories
         Task UpdateAsync(TestResults testresults);
         Task DeleteAsync(TestResults testresults);
         Task<List<TestResults>> GetResultsByParentUserIdAsync(int userid);
+        Task<List<TestResults>> GetByStudentAndMonthAsync(int studentId,int month,int year);
 
     }
 }

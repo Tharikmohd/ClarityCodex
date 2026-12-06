@@ -44,10 +44,8 @@ namespace Claritycodex.Repositories
 
         public async Task<Student?> GetByStudentcodeAsync(string studentcode)
         {
-            return await appdb.student
-                .Include(s => s.ParentStudents)
-                    .ThenInclude(sp => sp.Parent)
-                .FirstOrDefaultAsync(s => s.StudentCode == studentcode);
+            return await appdb.student.Include(s => s.ParentStudents).ThenInclude(ps => ps.Parent)
+                        .ThenInclude(p => p.User).FirstOrDefaultAsync(s => s.StudentCode == studentcode);
         }
 
         public async Task<Student?> GetByStudentid(int id)
@@ -132,5 +130,42 @@ namespace Claritycodex.Repositories
                         sb.ClassBatch.Staff.UserId == userId));
         }
 
+        public async Task<List<Student>> GetStudentsByClassWithParentsAsync(string className)
+        {
+            return await appdb.student.Where(s => s.Class == className && s.IsActive).Include(s => s.ParentStudents)
+                    .ThenInclude(ps => ps.Parent).ThenInclude(p => p.User).ToListAsync();
+        }
+
+        public async Task<Student?> GetStudentByIdForStaffAsync(int studentId,int userId)
+        {
+            return await appdb.student.FirstOrDefaultAsync(s =>
+                    s.Id == studentId &&
+                    s.StudentBatches.Any(sb =>
+                        sb.IsActive &&
+                        sb.ClassBatch.IsActive &&
+                        sb.ClassBatch.Staff != null &&
+                        sb.ClassBatch.Staff.UserId == userId));
+        }
+
+        public async Task<Student?> GetStudentWithParentsByIdAsync(int studentId)
+        {
+            return await appdb.student.Include(s => s.ParentStudents).ThenInclude(ps => ps.Parent)
+                        .ThenInclude(p => p.User).FirstOrDefaultAsync(s => s.Id == studentId);
+        }
+
+        public async Task<Student?> GetStudentByIdForParentAsync(int studentId,int userId)
+        {
+            return await appdb.student.Include(s => s.ParentStudents).ThenInclude(ps => ps.Parent)
+                .ThenInclude(p => p.User).FirstOrDefaultAsync(s =>
+                    s.Id == studentId &&
+                    s.IsActive &&
+                    s.ParentStudents.Any(ps =>
+                        ps.Parent.UserId == userId &&
+                        ps.Parent.IsActive &&
+                        ps.Parent.User.IsActive));
+        }
     }
+
 }
+
+    

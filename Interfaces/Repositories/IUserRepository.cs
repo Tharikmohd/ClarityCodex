@@ -10,5 +10,6 @@ namespace Claritycodex.Interfaces.Repositories
         Task AddAsync(User user);
         Task UpdateAsync(User user);
         Task<User?> GetByIdAsync(int userId);
+        Task<User?> GetByIdWithContactAsync(int userId);
     }
 }
