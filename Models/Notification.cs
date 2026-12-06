@@ -8,6 +8,9 @@ namespace Claritycodex.Models
 
         public int UserId { get; set; }
 
+        [MaxLength(200)]
+        public string? IdempotencyKey { get; set; }
+
         [Required]
         [MaxLength(150)]
         public string Title { get; set; } = string.Empty;

@@ -104,9 +104,15 @@ namespace Claritycodex.Services
                     string[] parameters = WhatsAppNotificationTemplates.StudentAbsent.GetParameters(
                                                                 studentName,className,attendanceDate);
 
-                    await notificationService.CreateAsync(parent.UserId,title,message,
-                        "Attendance",WhatsAppNotificationTemplates.StudentAbsent.Name,
-                                    WhatsAppNotificationTemplates.LanguageCode,parameters);
+                    await notificationService.CreateAsync(
+                        parent.UserId,
+                        title,
+                        message,
+                        "Attendance",
+                        WhatsAppNotificationTemplates.StudentAbsent.Name,
+                        WhatsAppNotificationTemplates.LanguageCode,
+                        parameters,
+                        $"Attendance:{attendance.Id}:User:{parent.UserId}");
                 }
             }
 

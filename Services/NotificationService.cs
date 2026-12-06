@@ -28,8 +28,22 @@ namespace Claritycodex.Services
         }
 
         public async Task CreateAsync(int userId,string title,string message,string type,string? whatsappTemplateName = null,
-                                string? whatsappLanguageCode = null,string[]? whatsappParameters = null)
+                            string? whatsappLanguageCode = null,string[]? whatsappParameters = null, string? idempotencyKey = null)
         {
+            if (!string.IsNullOrWhiteSpace(idempotencyKey))
+            {
+                bool alreadyExists = await notificationRepo.ExistsByIdempotencyKeyAsync(
+                    userId, idempotencyKey);
+
+                if (alreadyExists)
+                {
+                    logger.LogInformation(
+                        "Duplicate notification prevented for UserId: {UserId}, Key: {Key}",
+                        userId, idempotencyKey);
+
+                    return;
+                }
+            }
             var user = await userRepo.GetByIdWithContactAsync(userId);
 
             if (user == null)
@@ -45,11 +59,13 @@ namespace Claritycodex.Services
             var notification = new Notification
             {
                 UserId = userId,
+                IdempotencyKey = idempotencyKey,
                 Title = title,
                 Message = message,
                 Type = type,
                 IsRead = false,
                 CreatedAt = DateTime.UtcNow
+                
             };
 
             await notificationRepo.AddAsync(notification);

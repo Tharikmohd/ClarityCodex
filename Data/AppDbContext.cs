@@ -44,6 +44,8 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ParentStudent>() .HasKey(ps => new { ps.ParentId, ps.StudentId });
 
         modelBuilder.Entity<TestResults>().HasIndex(tr => new { tr.StudentId, tr.TestId }).IsUnique();
+        modelBuilder.Entity<Test>().HasIndex(t => new { t.TestName, t.TestDate, t.Class, t.Subject }).IsUnique();
+
         modelBuilder.Entity<Staff>().HasOne(s => s.User).WithOne(u => u.Staff).HasForeignKey<Staff>(s => s.UserId)
                                             .OnDelete(DeleteBehavior.Restrict);
 
@@ -68,5 +70,8 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<NotificationDelivery>().HasOne(nd => nd.Notification).WithMany()
                          .HasForeignKey(nd => nd.NotificationId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Notification>().HasIndex(n => new { n.UserId, n.IdempotencyKey }).IsUnique();
+
     }
 }

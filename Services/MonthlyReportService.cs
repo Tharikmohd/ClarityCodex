@@ -99,7 +99,8 @@ namespace Claritycodex.Services
                     "MonthlyReport",
                     WhatsAppNotificationTemplates.MonthlyReportReady.Name,
                     WhatsAppNotificationTemplates.LanguageCode,
-                    parameters);
+                    parameters,
+                    $"MonthlyReport:{report.Id}:User:{parent.UserId}");
             }
 
             return new AuthResponseDto

@@ -10,6 +10,7 @@ namespace Claritycodex.Interfaces.Repositories
         Task UpdateTestAsync(Test test);
         Task DeleteTestAsync(Test test);
         Task<Test?> GetTestByCodeAsync(string testcode);
+        Task<bool> ExistsByDetailsAsync(string testName, DateOnly testDate,string className,string subject, int? excludeTestId = null);
 
 
     }

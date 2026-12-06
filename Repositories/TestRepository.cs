@@ -44,5 +44,17 @@ namespace Claritycodex.Repositories
             appdb.test.Update(test);
             await appdb.SaveChangesAsync();
         }
+
+        public async Task<bool> ExistsByDetailsAsync(string testName,DateOnly testDate,string className,string subject, int? excludeTestId = null)
+        {
+            return await appdb.test.AnyAsync(t =>
+                t.TestName == testName &&
+                t.TestDate == testDate &&
+                t.Class == className &&
+                t.Subject == subject &&
+                            (excludeTestId == null || t.Id != excludeTestId));
+        }
+
+        
     }
 }

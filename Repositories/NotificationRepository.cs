@@ -61,5 +61,12 @@ namespace Claritycodex.Repositories
 
             await dbcontext.SaveChangesAsync();
         }
+
+        public async Task<bool> ExistsByIdempotencyKeyAsync(int userId, string idempotencyKey)
+        {
+            return await dbcontext.notifications.AnyAsync(n =>
+                n.UserId == userId &&
+                n.IdempotencyKey == idempotencyKey);
+        }
     }
 }

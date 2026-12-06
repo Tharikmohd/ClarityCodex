@@ -364,6 +364,10 @@ namespace Claritycodex.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
                     b.Property<bool>("IsRead")
                         .HasColumnType("tinyint(1)");
 
@@ -387,7 +391,8 @@ namespace Claritycodex.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "IdempotencyKey")
+                        .IsUnique();
 
                     b.ToTable("notifications");
                 });
@@ -744,7 +749,7 @@ namespace Claritycodex.Migrations
 
                     b.Property<string>("Class")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
@@ -754,7 +759,7 @@ namespace Claritycodex.Migrations
 
                     b.Property<string>("Subject")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("TestCode")
                         .IsRequired()
@@ -765,9 +770,12 @@ namespace Claritycodex.Migrations
 
                     b.Property<string>("TestName")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TestName", "TestDate", "Class", "Subject")
+                        .IsUnique();
 
                     b.ToTable("test");
                 });

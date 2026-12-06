@@ -59,13 +59,14 @@ namespace Claritycodex.Services
                             dto.DueDate.ToString("dd MMMM yyyy"));
 
                 await notificationService.CreateAsync(
-                    parent.UserId,
-                    title,
-                    message,
-                    "Fee",
-                    WhatsAppNotificationTemplates.FeeDueReminder.Name,
-                    WhatsAppNotificationTemplates.LanguageCode,
-                    parameters);
+                        parent.UserId,
+                        title,
+                        message,
+                        "Fee",
+                        WhatsAppNotificationTemplates.FeeDueReminder.Name,
+                        WhatsAppNotificationTemplates.LanguageCode,
+                        parameters,
+                        $"FeeDue:{fees.Id}:User:{parent.UserId}");
             }
 
             return new AuthResponseDto

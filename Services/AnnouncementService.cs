@@ -72,7 +72,8 @@ namespace Claritycodex.Services
                     "Announcement",
                     WhatsAppNotificationTemplates.Announcement.Name,
                     WhatsAppNotificationTemplates.LanguageCode,
-                    parameters);
+                    parameters,
+                    $"Announcement:{announcement.Id}:User:{parent.UserId}");
             }
 
             return new AuthResponseDto

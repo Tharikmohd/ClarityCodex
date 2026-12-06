@@ -4,6 +4,8 @@ using Claritycodex.Interfaces.Repositories;
 using Claritycodex.Interfaces.Services;
 using Claritycodex.Models;
 using Claritycodex.Templates;
+using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 
 namespace Claritycodex.Services
 {
@@ -33,7 +35,35 @@ namespace Claritycodex.Services
                 TestCode = "TMP" + Guid.NewGuid().ToString("N")[..7]
             };
 
-            await testrepo.AddAsync(tests);
+            bool alreadyExists = await testrepo.ExistsByDetailsAsync(
+                    dto.TestName,
+                    dto.TestDate,
+                    dto.Class,
+                    dto.Subject);
+
+            if (alreadyExists)
+            {
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = "Test already created on this date with same class and subject"
+                };
+            }
+
+            try
+            {
+                await testrepo.AddAsync(tests);
+            }
+            catch (DbUpdateException ex) when (
+                ex.GetBaseException() is MySqlException mysqlException &&
+                mysqlException.Number == 1062)
+            {
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = "Test already created on this date with same class and subject"
+                };
+            }
 
             tests.TestCode = "Tst-" + tests.Id.ToString("D3");
 
@@ -66,14 +96,15 @@ namespace Claritycodex.Services
                             tests.TestDate.ToString("dd MMMM yyyy"),
                             tests.MaxMarks.ToString());
 
-                    await notificationService.CreateAsync(
-                        parent.UserId,
-                        title,
-                        message,
-                        "Test",
-                        WhatsAppNotificationTemplates.UpcomingTest.Name,
-                        WhatsAppNotificationTemplates.UpcomingTest.LanguageCode,
-                        parameters);
+                        await notificationService.CreateAsync(
+                             parent.UserId,
+                             title,
+                             message,
+                             "Test",
+                             WhatsAppNotificationTemplates.UpcomingTest.Name,
+                             WhatsAppNotificationTemplates.UpcomingTest.LanguageCode,
+                             parameters,
+                             $"Test:{tests.Id}:User:{parent.UserId}");
                 }
             }
 
@@ -174,13 +205,37 @@ namespace Claritycodex.Services
                 };
             }
 
+            bool alreadyExists = await testrepo.ExistsByDetailsAsync(dto.TestName,dto.TestDate,dto.Class,dto.Subject,id);
+
+            if (alreadyExists)
+            {
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = "Another test already exists on this date with the same class and subject"
+                };
+            }
+
             tests.TestName = dto.TestName;
             tests.TestDate = dto.TestDate;
             tests.Subject = dto.Subject;
             tests.Class = dto.Class;
             tests.MaxMarks = dto.MaxMarks;
 
-            await testrepo.UpdateTestAsync(tests);
+            try
+            {
+                await testrepo.UpdateTestAsync(tests);
+            }
+            catch (DbUpdateException ex) when (
+                ex.GetBaseException() is MySqlException mysqlException &&
+                mysqlException.Number == 1062)
+            {
+                return new AuthResponseDto
+                {
+                    success = false,
+                    message = "Another test already exists on this date with the same class and subject"
+                };
+            }
 
             return new AuthResponseDto
             {

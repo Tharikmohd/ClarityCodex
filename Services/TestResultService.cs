@@ -115,13 +115,14 @@ namespace Claritycodex.Services
                         test.MaxMarks.ToString());
 
                 await notificationService.CreateAsync(
-                    parent.UserId,
-                    title,
-                    message,
-                    "TestResult",
-                    WhatsAppNotificationTemplates.MarksPublished.Name,
-                    WhatsAppNotificationTemplates.LanguageCode,
-                    parameters);
+                        parent.UserId,
+                        title,
+                        message,
+                        "TestResult",
+                        WhatsAppNotificationTemplates.MarksPublished.Name,
+                        WhatsAppNotificationTemplates.LanguageCode,
+                        parameters,
+                        $"TestResult:{testr.Id}:User:{parent.UserId}");
             }
 
             return new AuthResponseDto

@@ -1,6 +1,7 @@
 ﻿
 using Claritycodex.DTOs.MonthlyReport;
 using Claritycodex.Interfaces.Services;
+using Claritycodex.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -85,6 +86,40 @@ namespace Claritycodex.Controllers
                 userId, role, className, month, year);
 
             return Ok(result);
+        }
+
+        [HttpGet("download/{studentId:int}")]
+        [Authorize(Roles = "admin,staff,Parent")]
+        public async Task<IActionResult> DownloadMonthlyReport(int studentId,[FromQuery] int month,[FromQuery] int year)
+        {
+            if (month < 1 || month > 12 ||
+                year < 2020 || year > 2100)
+            {
+                return BadRequest(new
+                {
+                    message = "Invalid month or year"
+                });
+            }
+
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var role = User.FindFirstValue(ClaimTypes.Role)!;
+
+            var report = await reportService.GetMonthlyReportAsync(userId, role, studentId, month, year);
+
+            if (report == null)
+            {
+                return NotFound(new
+                {
+                    message = "Monthly report not found or you are not authorized to access it"
+                });
+            }
+
+            byte[] pdf = MonthlyReportPdfGenerator.Generate(report);
+
+            string fileName = $"MonthlyReport_{report.StudentCode}_{month}_{year}.pdf";
+
+            return File(pdf, "application/pdf", fileName);
         }
     }
 }

@@ -97,13 +97,14 @@ namespace Claritycodex.Services
                         remainingBalance.ToString());
 
                 await notificationService.CreateAsync(
-                    parent.UserId,
-                    title,
-                    message,
-                    "FeePayment",
-                    WhatsAppNotificationTemplates.FeePaymentConfirmation.Name,
-                    WhatsAppNotificationTemplates.LanguageCode,
-                    parameters);
+                        parent.UserId,
+                        title,
+                        message,
+                        "FeePayment",
+                        WhatsAppNotificationTemplates.FeePaymentConfirmation.Name,
+                        WhatsAppNotificationTemplates.LanguageCode,
+                        parameters,
+                        $"FeePayment:{payment.Id}:User:{parent.UserId}");
             }
 
             return new FeePaymentResponseDto
