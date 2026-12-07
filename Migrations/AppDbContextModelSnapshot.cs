@@ -417,17 +417,39 @@ namespace Claritycodex.Migrations
                     b.Property<string>("ErrorMessage")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("LanguageCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("NextRetryAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<int>("NotificationId")
                         .HasColumnType("int");
 
                     b.Property<string>("ProviderMessageId")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("RecipientAddress")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<string>("TemplateName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("TemplateParametersJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
 
                     b.HasKey("Id");
 

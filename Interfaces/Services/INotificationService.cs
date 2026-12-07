@@ -14,5 +14,6 @@ namespace Claritycodex.Interfaces.Services
         Task<bool> MarkAsReadAsync(int id, int userId);
 
         Task MarkAllAsReadAsync(int userId);
+        Task ProcessPendingRetriesAsync();
     }
 }

@@ -29,7 +29,8 @@ namespace Claritycodex.Repositories
 
         public async Task<Parent?> GetUserIdAsync(int userid)
         {
-            return await appdb.parent.FirstOrDefaultAsync(u => u.UserId == userid);
+            return await appdb.parent.Include(p => p.User).Include(p => p.ParentStudents)
+                    .ThenInclude(ps => ps.Student).FirstOrDefaultAsync(p => p.UserId == userid);
         }
 
         public async Task UpdateAsync(Parent parent)

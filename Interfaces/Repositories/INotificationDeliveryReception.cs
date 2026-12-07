@@ -7,5 +7,7 @@ namespace Claritycodex.Interfaces.Repositories
         Task AddAsync(NotificationDelivery delivery);
 
         Task UpdateAsync(NotificationDelivery delivery);
+
+        Task<List<NotificationDelivery>> GetPendingRetriesAsync(DateTime currentTime,int maxAttempts);
     }
 }

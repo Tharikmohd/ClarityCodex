@@ -12,6 +12,9 @@ namespace Claritycodex.Interfaces.Repositories
         Task<Test?> GetTestByCodeAsync(string testcode);
         Task<bool> ExistsByDetailsAsync(string testName, DateOnly testDate,string className,string subject, int? excludeTestId = null);
 
+        Task<List<Test>> GetUpcomingTestsByParentUserIdAsync(int userId,DateOnly fromDate);
+        Task<List<Test>> GetUpcomingTestsByClassAsync(string className,DateOnly fromDate);
+
 
     }
 }

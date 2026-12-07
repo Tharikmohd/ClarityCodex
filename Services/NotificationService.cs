@@ -75,8 +75,10 @@ namespace Claritycodex.Services
             {
                 NotificationId = notification.Id,
                 Channel = NotificationChannel.Email,
+                RecipientAddress = user.Email,
                 Status = NotificationDeliveryStatus.Pending,
-                AttemptCount = 1
+                AttemptCount = 1,
+                LastAttemptAt = DateTime.UtcNow
             };
 
             await deliveryRepo.AddAsync(emailDelivery);
@@ -98,6 +100,7 @@ namespace Claritycodex.Services
                 emailDelivery.Status = NotificationDeliveryStatus.Failed;
                 emailDelivery.ErrorMessage =
                     "Email delivery failed. Check application logs.";
+                emailDelivery.NextRetryAt = DateTime.UtcNow.AddMinutes(1);
             }
 
             await deliveryRepo.UpdateAsync(emailDelivery);
@@ -113,8 +116,13 @@ namespace Claritycodex.Services
                 {
                     NotificationId = notification.Id,
                     Channel = NotificationChannel.WhatsApp,
+                    RecipientAddress = phoneNumber,
+                    TemplateName = whatsappTemplateName,
+                    LanguageCode = whatsappLanguageCode,
+                    TemplateParametersJson = System.Text.Json.JsonSerializer.Serialize(whatsappParameters),
                     Status = NotificationDeliveryStatus.Pending,
-                    AttemptCount = 1
+                    AttemptCount = 1,
+                    LastAttemptAt = DateTime.UtcNow
                 };
 
                 await deliveryRepo.AddAsync(whatsAppDelivery);
@@ -141,6 +149,7 @@ namespace Claritycodex.Services
                     whatsAppDelivery.Status = NotificationDeliveryStatus.Failed;
                     whatsAppDelivery.ErrorMessage =
                         "WhatsApp delivery failed. Check application logs.";
+                    whatsAppDelivery.NextRetryAt = DateTime.UtcNow.AddMinutes(1);
                 }
 
                 await deliveryRepo.UpdateAsync(whatsAppDelivery);
@@ -175,6 +184,88 @@ namespace Claritycodex.Services
         public async Task MarkAllAsReadAsync(int userId)
         {
             await notificationRepo.MarkAllAsReadAsync(userId);
+        }
+
+        public async Task ProcessPendingRetriesAsync()
+        {
+            const int maxAttempts = 3;
+
+            var deliveries = await deliveryRepo.GetPendingRetriesAsync(
+                DateTime.UtcNow,
+                maxAttempts);
+
+            foreach (var delivery in deliveries)
+            {
+                if (delivery.Notification == null)
+                    continue;
+
+                delivery.AttemptCount++;
+                delivery.LastAttemptAt = DateTime.UtcNow;
+
+                // Save the attempt before contacting the provider.
+                await deliveryRepo.UpdateAsync(delivery);
+
+                try
+                {
+                    if (delivery.Channel == NotificationChannel.Email)
+                    {
+                        if (string.IsNullOrWhiteSpace(delivery.RecipientAddress))
+                            throw new InvalidOperationException("Email recipient is missing.");
+
+                        await emailService.SendEmailAsync(
+                            delivery.RecipientAddress,
+                            delivery.Notification.Title,
+                            delivery.Notification.Message);
+                    }
+                    else if (delivery.Channel == NotificationChannel.WhatsApp)
+                    {
+                        if (string.IsNullOrWhiteSpace(delivery.RecipientAddress) ||
+                            string.IsNullOrWhiteSpace(delivery.TemplateName) ||
+                            string.IsNullOrWhiteSpace(delivery.LanguageCode) ||
+                            string.IsNullOrWhiteSpace(delivery.TemplateParametersJson))
+                        {
+                            throw new InvalidOperationException(
+                                "WhatsApp delivery details are incomplete.");
+                        }
+
+                        var parameters =
+                            System.Text.Json.JsonSerializer.Deserialize<string[]>(
+                                delivery.TemplateParametersJson);
+
+                        if (parameters == null)
+                            throw new InvalidOperationException(
+                                "WhatsApp template parameters are invalid.");
+
+                        delivery.ProviderMessageId =
+                            await whatsAppService.SendTemplateMessageAsync(
+                                delivery.RecipientAddress,
+                                delivery.TemplateName,
+                                delivery.LanguageCode,
+                                parameters);
+                    }
+
+                    delivery.Status = NotificationDeliveryStatus.Sent;
+                    delivery.SentAt = DateTime.UtcNow;
+                    delivery.ErrorMessage = null;
+                    delivery.NextRetryAt = null;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex,
+                        "Notification retry failed. DeliveryId: {DeliveryId}, Attempt: {Attempt}",
+                        delivery.Id,
+                        delivery.AttemptCount);
+
+                    delivery.Status = NotificationDeliveryStatus.Failed;
+                    delivery.ErrorMessage = "Delivery retry failed. Check application logs.";
+
+                    delivery.NextRetryAt = delivery.AttemptCount < maxAttempts
+                        ? DateTime.UtcNow.AddMinutes(5)
+                        : null;
+                }
+
+                await deliveryRepo.UpdateAsync(delivery);
+            }
         }
     }
 }

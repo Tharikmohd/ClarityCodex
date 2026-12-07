@@ -55,6 +55,23 @@ namespace Claritycodex.Repositories
                             (excludeTestId == null || t.Id != excludeTestId));
         }
 
-        
+        public async Task<List<Test>> GetUpcomingTestsByParentUserIdAsync(int userId,DateOnly fromDate)
+        {
+            return await appdb.test.Where(t =>
+                    t.IsActive &&
+                    t.TestDate >= fromDate &&
+                    appdb.student.Any(s =>
+                        s.Class == t.Class &&
+                        s.ParentStudents.Any(ps =>
+                            ps.Parent.UserId == userId))).OrderBy(t => t.TestDate).ToListAsync();
+        }
+
+
+        public async Task<List<Test>> GetUpcomingTestsByClassAsync(string className,DateOnly fromDate)
+        {
+            return await appdb.test.Where(t => t.IsActive &&
+                    t.Class == className && t.TestDate >= fromDate)
+                .OrderBy(t => t.TestDate).ToListAsync();
+        }
     }
 }

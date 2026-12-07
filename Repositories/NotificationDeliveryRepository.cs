@@ -1,6 +1,8 @@
 ﻿using Claritycodex.Data;
+using Claritycodex.Enums;
 using Claritycodex.Interfaces.Repositories;
 using Claritycodex.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Claritycodex.Repositories
 {
@@ -23,6 +25,18 @@ namespace Claritycodex.Repositories
         {
             dbcontext.notificationDeliveries.Update(delivery);
             await dbcontext.SaveChangesAsync();
+        }
+
+        public async Task<List<NotificationDelivery>> GetPendingRetriesAsync(
+            DateTime currentTime,
+            int maxAttempts)
+        {
+            return await dbcontext.notificationDeliveries.Include(d => d.Notification)
+                .Where(d =>
+                    (d.Status == NotificationDeliveryStatus.Failed &&
+                        d.NextRetryAt != null &&
+                        d.NextRetryAt <= currentTime &&
+                        d.AttemptCount < maxAttempts)).ToListAsync();
         }
     }
 }

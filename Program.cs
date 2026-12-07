@@ -49,7 +49,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 #endregion
 
-//Swagger 
+#region Swagger 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -67,12 +67,16 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+#endregion
 
+#region Logger
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.AddDebug();
+#endregion
 
-//JWT Configuration
+
+#region JWT Configuration
 var jwtkey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtkey))
 {
@@ -120,6 +124,9 @@ builder.Services.AddAuthentication("Bearer").AddJwtBearer(opt =>
         }
     };
 });
+#endregion
+
+#region Ratelimiter
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("OtpPolicy", context =>
@@ -157,6 +164,8 @@ builder.Services.AddRateLimiter(options =>
         }, cancellationToken);
     };
 });
+
+#endregion
 
 builder.Services.AddControllers();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -218,6 +227,9 @@ builder.Services.AddScoped<ITeacherRemarkRepository, TeacherRemarkRepository>();
 builder.Services.AddScoped<ITeacherRemarkService, TeacherRemarkService>();
 builder.Services.AddScoped<IMonthlyReportRepository, MonthlyReportRepository>();
 builder.Services.AddScoped<IMonthlyReportService, MonthlyReportService>();
+builder.Services.AddHostedService<NotificationRetryWorker>();
+builder.Services.AddScoped<IGeminiService, GeminiService>();
+builder.Services.AddScoped<IChatbotService, ChatbotService>();
 
 
 var app = builder.Build();
