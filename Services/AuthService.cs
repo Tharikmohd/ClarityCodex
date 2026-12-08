@@ -142,56 +142,6 @@ namespace Claritycodex.Services
 
         }
 
-        public async Task<AuthResponseDto> RegistrationAsync(RegisterDto dto)
-        {
-            bool usernameexist = await userRepo.usernameexistsAsync(dto.username);
-
-            if (usernameexist)
-            {
-                return new AuthResponseDto
-                {
-                    success = false,
-                    message = "Username already exist"
-
-                };
-            }
-
-            bool emailexists = await userRepo.emailexistsAsync(dto.email);
-
-            if (emailexists)
-            {
-                return new AuthResponseDto
-                {
-                    success = false,
-                    message = "Email already registered"
-
-                };
-            }
-
-            var user = new User
-            {
-                Username = dto.username,
-                Email = dto.email,
-                Fullname = dto.fullname,
-                role = dto.role
-            };
-
-            user.Password = hasher.HashPassword(user, dto.password);
-
-            await userRepo.AddAsync(user);
-
-            return new AuthResponseDto
-            {
-                success = true,
-                message = "Registered Successfully",
-                user_id = user.Id,
-                name = user.Fullname,
-                email = user.Email,
-                role = user.role
-            };
-
-
-        }
 
         public async Task<AuthResponseDto> ResetPasswordAsync(ResetPasswordDto dto)
         {

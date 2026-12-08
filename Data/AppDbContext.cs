@@ -35,6 +35,7 @@ public class AppDbContext : DbContext
     public DbSet<Announcement> announcements { get; set; }
     public DbSet<TeacherRemark> teacherRemarks { get; set; }
     public DbSet<MonthlyReport> monthlyReports { get; set; }
+    public DbSet<RegistrationRequest> registrationRequests { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -73,5 +74,29 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Notification>().HasIndex(n => new { n.UserId, n.IdempotencyKey }).IsUnique();
 
+        modelBuilder.Entity<RegistrationRequest>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            // Allow multiple historical registration records.
+            entity.HasIndex(x => x.Username);
+
+            entity.HasIndex(x => x.Email);
+
+            entity.Property(x => x.Username).HasMaxLength(100).IsRequired();
+
+            entity.Property(x => x.Fullname).HasMaxLength(100).IsRequired();
+
+            entity.Property(x => x.Email).HasMaxLength(100).IsRequired();
+
+            entity.Property(x => x.PasswordHash).IsRequired();
+
+            entity.Property(x => x.RequestedRole).HasMaxLength(10).IsRequired();
+
+            entity.Property(x => x.OtpHash).IsRequired();
+            entity.Property(x => x.ApprovedRole).HasMaxLength(10);
+
+            entity.Property(x => x.RejectionReason).HasMaxLength(500);
+        });
     }
 }

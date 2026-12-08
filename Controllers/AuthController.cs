@@ -1,5 +1,7 @@
 using Claritycodex.DTOs.Auth;
+using Claritycodex.DTOs.Registration;
 using Claritycodex.Interfaces.Services;
+using Claritycodex.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -14,20 +16,121 @@ namespace Claritycodex.Controllers
 
         private readonly IAuthService authservice;
         private readonly IDashboardService dservice;
+        private readonly IRegistrationService registrationService;
 
-        public AuthController(IAuthService service, IDashboardService dashservice)
+        public AuthController(IAuthService service, IDashboardService dashservice, IRegistrationService regservice)
         {
             authservice = service;
             dservice = dashservice;
+            registrationService = regservice;
         }
 
-        [HttpPost("register")]
 
-        public async Task<IActionResult> Register(RegisterDto dto)
+        [HttpPost("register-request")]
+        [EnableRateLimiting("OtpPolicy")]
+        public async Task<IActionResult> SubmitRegistrationRequest(RegistrationRequestDto dto)
         {
-            var result = await authservice.RegistrationAsync(dto);
+            var result = await registrationService.SubmitRequestAsync(dto);
+
             if (!result.success)
-                return Unauthorized(result);
+                return BadRequest(result);
+
+            return Ok(result);
+        }
+
+        [Authorize(Roles = "admin")]
+        [HttpGet("pending-registrations")]
+        public async Task<IActionResult> GetPendingRegistrations()
+        {
+            var result = await registrationService.GetPendingRequestsAsync();
+
+            return Ok(result);
+        }
+
+        [Authorize(Roles = "admin")]
+        [HttpPost("approve-registration")]
+        [EnableRateLimiting("OtpPolicy")]
+        public async Task<IActionResult> ApproveRegistration(ApproveRegistrationDto dto)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int adminUserId))
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    message = "Invalid administrator identity."
+                });
+            }
+
+            var result = await registrationService.ApproveRequestAsync(
+                adminUserId, dto);
+
+            if (!result.success)
+                return BadRequest(result);
+
+            return Ok(result);
+        }
+
+        [Authorize(Roles = "admin")]
+        [HttpPost("reject-registration")]
+        public async Task<IActionResult> RejectRegistration(RejectRegistrationDto dto)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int adminUserId))
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    message = "Invalid administrator identity."
+                });
+            }
+
+            var result = await registrationService.RejectRequestAsync(
+                adminUserId,
+                dto);
+
+            if (!result.success)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
+
+        [HttpGet("registration-history")]
+        [Authorize(Roles = "admin")]
+        public async Task<IActionResult> GetRegistrationHistory([FromQuery] RegistrationHistoryQueryDto query)
+        {
+            var history = await registrationService.GetRegistrationHistoryAsync(query);
+
+            return Ok(history);
+        }
+
+        [Authorize(Roles = "admin")]
+        [HttpPost("resend-approval-otp/{requestId:int}")]
+        public async Task<IActionResult> ResendApprovalOtp(int requestId)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int adminUserId))
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    message = "Invalid administrator identity."
+                });
+            }
+
+            var result = await registrationService.ResendApprovalOtpAsync(
+                adminUserId,
+                requestId);
+
+            if (!result.success)
+            {
+                return BadRequest(result);
+            }
 
             return Ok(result);
         }
@@ -40,10 +143,7 @@ namespace Claritycodex.Controllers
 
             if (!result.success)
             {
-                return StatusCode(
-                    result.statusCode ?? StatusCodes.Status401Unauthorized,
-                    result
-                );
+                return StatusCode(result.statusCode ?? StatusCodes.Status401Unauthorized,result);
             }
 
             return Ok(result);

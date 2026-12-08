@@ -215,7 +215,6 @@ builder.Services.AddScoped<IClassBatchRepository, ClassBatchRepository>();
 builder.Services.AddScoped<IStudentBatchRepository, StudentBatchRepository>();
 builder.Services.AddScoped<IStudentBatchService, StudentBatchService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddHttpClient();
@@ -230,6 +229,9 @@ builder.Services.AddScoped<IMonthlyReportService, MonthlyReportService>();
 builder.Services.AddHostedService<NotificationRetryWorker>();
 builder.Services.AddScoped<IGeminiService, GeminiService>();
 builder.Services.AddScoped<IChatbotService, ChatbotService>();
+builder.Services.AddScoped<IRegistrationRequestRepository, RegistrationRequestRepository>();
+builder.Services.AddScoped<IPasswordHasher<RegistrationRequest>,PasswordHasher<RegistrationRequest>>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 
 
 var app = builder.Build();
