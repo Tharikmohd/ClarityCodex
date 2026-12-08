@@ -17,8 +17,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 
-Env.Load();
-
+Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
 GlobalFontSettings.FontResolver = new WindowsFontResolver();
@@ -142,15 +141,15 @@ builder.Services.AddRateLimiter(options =>
             }));
 
     options.AddPolicy("LoginPolicy", context =>
-    RateLimitPartition.GetFixedWindowLimiter(
-        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        factory: partition => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 5,
-            Window = TimeSpan.FromMinutes(10),
-            QueueLimit = 0,
-            AutoReplenishment = true
-        }));
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: partition => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
 
     options.OnRejected = async (context, cancellationToken) =>
     {
@@ -219,7 +218,7 @@ builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<IWhatsAppService, WhatsAppService>();
-builder.Services.AddScoped<INotificationDeliveryRepository,NotificationDeliveryRepository>();
+builder.Services.AddScoped<INotificationDeliveryRepository, NotificationDeliveryRepository>();
 builder.Services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
 builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 builder.Services.AddScoped<ITeacherRemarkRepository, TeacherRemarkRepository>();
@@ -230,7 +229,7 @@ builder.Services.AddHostedService<NotificationRetryWorker>();
 builder.Services.AddScoped<IGeminiService, GeminiService>();
 builder.Services.AddScoped<IChatbotService, ChatbotService>();
 builder.Services.AddScoped<IRegistrationRequestRepository, RegistrationRequestRepository>();
-builder.Services.AddScoped<IPasswordHasher<RegistrationRequest>,PasswordHasher<RegistrationRequest>>();
+builder.Services.AddScoped<IPasswordHasher<RegistrationRequest>, PasswordHasher<RegistrationRequest>>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 
 
